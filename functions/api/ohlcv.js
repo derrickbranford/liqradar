@@ -5,6 +5,7 @@ const MINTS = {
   BONK: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', WIF: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
 };
 const GT = 'https://api.geckoterminal.com/api/v2';
+const H = { accept: 'application/json', 'user-agent': 'LiqRadar/1.0 (+https://github.com/derrickbranford/liqradar)' };
 export async function onRequestGet({ request }) {
   const m = new URL(request.url).searchParams.get('m');
   const mint = MINTS[m];
@@ -13,10 +14,10 @@ export async function onRequestGet({ request }) {
   const key = new Request(`https://cache.local/ohlcv/${m}`);
   const hit = await cache.match(key);
   if (hit) return hit;
-  const pools = await fetch(`${GT}/networks/solana/tokens/${mint}/pools?page=1`).then((r) => r.json());
+  const pools = await fetch(`${GT}/networks/solana/tokens/${mint}/pools?page=1`, { headers: H }).then((r) => r.json());
   const pool = pools.data?.[0];
   if (!pool) return new Response('{"error":"no pool"}', { status: 502 });
-  const o = await fetch(`${GT}/networks/solana/pools/${pool.attributes.address}/ohlcv/hour?limit=168&currency=usd&token=${mint}`).then((r) => r.json());
+  const o = await fetch(`${GT}/networks/solana/pools/${pool.attributes.address}/ohlcv/hour?limit=168&currency=usd&token=${mint}`, { headers: H }).then((r) => r.json());
   const list = (o.data?.attributes?.ohlcv_list || []).slice().sort((a, b) => a[0] - b[0]);
   const res = new Response(JSON.stringify({ pool: pool.attributes.address, poolName: pool.attributes.name, closes: list.map((c) => c[4]) }), {
     headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' },

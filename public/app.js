@@ -131,12 +131,14 @@ async function tick() {
 
 async function loadVol() {
   for (const name of Object.keys(MARKETS)) {
-    try {
-      const { closes, poolName } = await fetchHourlyCloses(name);
-      state.vol[name] = R.realizedVol(closes, 1);
-      state.pools[name] = poolName;
-      renderAll();
-    } catch (e) { console.warn('vol', name, e); await new Promise((r) => setTimeout(r, 2500)); }
+    for (let attempt = 0; attempt < 4 && !isFinite(state.vol[name]); attempt++) {
+      try {
+        const { closes, poolName } = await fetchHourlyCloses(name);
+        state.vol[name] = R.realizedVol(closes, 1);
+        state.pools[name] = poolName;
+        renderAll();
+      } catch (e) { console.warn('vol', name, e); await new Promise((r) => setTimeout(r, 4000 * (attempt + 1))); }
+    }
   }
 }
 
