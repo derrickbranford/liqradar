@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LiqRadar · Solana perps liquidation radar</title>
+<meta name="description" content="See how close your Solana perp positions are to liquidation, using Pyth prices read directly from Solana and realised volatility." />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> LiqRadar</div>
+  <p class="tag">How close is your Solana perp to liquidation, and how likely is it to get there?</p>
+  <div id="status" class="status">Connecting…</div>
+</header>
+
+<main>
+  <section>
+    <h2>Markets <small>Pyth price read from Solana · market cross-check · 7d realised vol</small></h2>
+    <div class="table-wrap"><table id="markets">
+      <thead><tr><th>Market</th><th>Pyth (on-chain)</th><th>Age</th><th>Conf</th><th>Market price</th><th>Divergence</th><th>Vol (ann.)</th><th>Oracle health</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="grid">
+    <form id="pos-form" class="card">
+      <h2>Position</h2>
+      <label>Market <select name="market"></select></label>
+      <label>Side
+        <select name="side"><option value="long">Long</option><option value="short">Short</option></select>
+      </label>
+      <label>Collateral (USD) <input name="collateral" type="number" min="1" step="any" value="1000" /></label>
+      <label>Leverage <input name="leverage" type="number" min="1" max="100" step="0.1" value="10" /></label>
+      <label>Entry price <input name="entry" type="number" min="0" step="any" placeholder="blank = current price" /></label>
+      <label>Maintenance margin %
+        <input name="mmr" type="number" min="0" max="50" step="0.1" value="5" />
+        <span class="hint">Check your venue's value for this market. It differs by venue and market.</span>
+      </label>
+      <label>Horizon (hours) <input name="hours" type="number" min="1" step="1" value="24" /></label>
+      <label>Alert when within (% of price) <input name="alertPct" type="number" min="0.1" step="0.1" value="3" /></label>
+      <div class="row">
+        <button type="submit">Add to watchlist</button>
+        <button type="button" id="share">Copy share link</button>
+      </div>
+    </form>
+
+    <div class="card" id="analysis">
+      <h2>Risk</h2>
+      <div id="kpis" class="kpis"></div>
+      <h3>Stress test</h3>
+      <div class="table-wrap"><table id="stress"><thead><tr><th>Move</th><th>Price</th><th>PnL</th><th>Equity</th><th>State</th></tr></thead><tbody></tbody></table></div>
+      <h3>Safe leverage</h3>
+      <div id="safe"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Watchlist <small>stored only in this browser · alerts when price nears liquidation</small></h2>
+    <div class="table-wrap"><table id="watch">
+      <thead><tr><th>Market</th><th>Side</th><th>Lev</th><th>Entry</th><th>Liq</th><th>Mark</th><th>Distance</th><th>P(touch, horizon)</th><th>Equity</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <button id="notify" type="button">Enable browser alerts</button>
+  </section>
+
+  <section class="card method">
+    <h2>How it works</h2>
+    <ul>
+      <li><b>Prices:</b> LiqRadar reads Pyth <code>PriceUpdateV2</code> accounts from the Pyth push oracle directly from a Solana RPC. It checks the feed id against the expected one and decodes price, confidence and publish time in the browser.</li>
+      <li><b>Oracle health:</b> it flags a feed that is stale, has a wide confidence band, or diverges more than 1% from the market price of the same token on Solana DEX pools (from GeckoTerminal). Liquidation engines key off oracles, so a stale or drifting feed is a risk in itself.</li>
+      <li><b>Liquidation price:</b> a position is liquidated when equity ≤ maintenance margin × notional. Long: <code>E·(1−1/L)/(1−m)</code>. Short: <code>E·(1+1/L)/(1+m)</code>. Fees, funding and venue-specific rules are not modelled. Treat the result as an estimate and confirm on your venue.</li>
+      <li><b>Probability:</b> the chance that price touches the liquidation level within the horizon, assuming a driftless random walk with the market's 7-day hourly realised volatility (reflection principle). Real markets have fat tails, so read this as a floor, not a promise.</li>
+      <li><b>Safe leverage:</b> the highest leverage whose touch probability stays under your target.</li>
+    </ul>
+    <p class="hint">Read-only. LiqRadar never asks for a wallet signature or keys. This is not financial advice.</p>
+  </section>
+</main>
+<footer>Built for the Solana Perps &amp; Prediction Markets hackathon · Prices: Pyth (read on Solana) · Market data: GeckoTerminal by CoinGecko</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
